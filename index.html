@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partido Honesto — Ellos nunca te escucharon. Nosotros sí.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ph-celeste: #009FE3;
+      --ph-celeste-oscuro: #007BB5;
+      --ph-dorado: #F7B500;
+      --ph-marino: #0F2942;
+    }
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      color: var(--ph-marino);
+      background:
+        radial-gradient(ellipse 85% 55% at 50% -5%, rgba(247, 181, 0, 0.24) 0%, transparent 60%),
+        radial-gradient(circle at 88% 22%, rgba(0, 159, 227, 0.22) 0%, transparent 45%),
+        linear-gradient(180deg, #c2e5fa 0%, #a6d6f3 48%, #8bc7ed 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+    .puma-fondo-fijo {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.14;
+      padding: 2rem;
+    }
+    .puma-fondo-fijo svg {
+      width: min(88vw, 780px);
+      height: auto;
+      filter: drop-shadow(0 12px 28px rgba(247, 181, 0, 0.25));
+    }
+    .contenido-principal {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .font-marca {
+      font-family: 'Archivo Black', sans-serif;
+      letter-spacing: -0.02em;
+    }
+    .font-display {
+      font-family: 'Syne', sans-serif;
+    }
+    .texto-marca-celeste {
+      color: #009FE3;
+      -webkit-text-stroke: 1px #007bb5;
+      paint-order: stroke fill;
+    }
+    .tarjeta-cristal {
+      background: rgba(232, 245, 253, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .borde-dorado-vivo {
+      box-shadow: 0 20px 45px -15px rgba(15, 41, 66, 0.18), 0 0 0 1px rgba(247, 181, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Marca de agua de fondo con el puma amarillo -->
+  <div class="puma-fondo-fijo" aria-hidden="true">
+    <svg viewBox="0 0 600 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#F7B500" stroke-width="7" stroke-linecap="round">
+        <line x1="310" y1="175" x2="310" y2="22" />
+        <line x1="295" y1="175" x2="255" y2="28" />
+        <line x1="280" y1="177" x2="205" y2="42" />
+        <line x1="265" y1="180" x2="158" y2="64" />
+        <line x1="252" y1="184" x2="118" y2="92" />
+        <line x1="240" y1="190" x2="86" y2="126" />
+        <line x1="230" y1="196" x2="62" y2="164" />
+        <line x1="325" y1="175" x2="365" y2="28" />
+        <line x1="340" y1="177" x2="415" y2="42" />
+        <line x1="355" y1="180" x2="462" y2="64" />
+        <line x1="368" y1="184" x2="502" y2="92" />
+        <line x1="380" y1="190" x2="534" y2="126" />
+        <line x1="390" y1="196" x2="558" y2="164" />
+      </g>
+      <path
+        d="M112 272C96 272 86 263 86 252C86 244 92 238 99 238C104 238 108 242 108 247C108 250 105 253 102 253C104 257 109 259 115 259C128 259 144 244 163 216C184 185 212 165 252 162C288 159 322 166 355 162C374 160 388 150 398 136C403 129 412 126 420 128C426 123 434 123 440 127C445 130 448 135 449 141C457 144 464 150 468 157C471 163 468 170 462 172L451 175L453 185C454 190 450 195 444 195H426L435 247L455 257C459 259 461 264 459 268C457 271 454 273 450 273H418L403 214L383 255L396 262C400 264 402 268 400 272C398 274 395 275 392 275H358L374 212C342 214 312 212 284 206L266 256L284 263C288 265 290 269 288 273C286 275 283 276 280 276H244L256 210C226 212 202 222 182 242C159 264 136 272 112 272Z"
+        fill="#F7B500"
+      />
+      <path d="M98 308C210 290 390 290 502 308" stroke="#009FE3" stroke-width="8" stroke-linecap="round" />
+      <path d="M112 325C218 309 382 309 488 325" stroke="#009FE3" stroke-width="6" stroke-linecap="round" />
+    </svg>
+  </div>
+
+  <!-- Toast de notificación -->
+  <div id="toast-notificacion" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-[#0F2942] text-[#eef8fe] border-2 border-[#F7B500] px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl transition-all"></div>
+
+  <div class="contenido-principal">
+    <!-- Encabezado -->
+    <header class="bg-[#d8eefb]/92 backdrop-blur-md border-b-2 border-[#009FE3]/35 sticky top-0 z-30 shadow-xs">
+      <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <a href="#inicio" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+          <div class="w-11 h-11 sm:w-14 sm:h-14 shrink-0 rounded-xl bg-[#eaf6fd] border-2 border-amber-400 flex items-center justify-center p-1 overflow-hidden group-hover:scale-105 transition-transform shadow-2xs">
+            <img
+              src="logo-partido-honesto.png"
+              alt="Logo Partido Honesto"
+              class="w-full h-full object-contain"
+              onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='flex';"
+            />
+            <div id="logo-fallback" style="display:none;" class="w-full h-full flex-col items-center justify-center text-center leading-none">
+              <span class="text-base">🐆</span>
+              <span class="font-marca text-[7px] text-[#009FE3] mt-0.5">HONESTO</span>
+            </div>
+          </div>
+          <div>
+            <span class="font-marca text-sm sm:text-lg block leading-tight texto-marca-celeste truncate">PARTIDO HONESTO</span>
+            <span class="flex items-center gap-1.5 text-[11px] font-semibold text-[#163859] tracking-wide mt-0.5">
+              <span id="estado-conexion-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="estado-conexion-texto">Conectando...</span>
+            </span>
+          </div>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-6 text-sm font-bold text-[#0F2942]">
+          <a href="#propuestas" class="hover:text-[#007BB5] transition-colors">Ranking de Propuestas</a>
+          <a href="#enviar" class="hover:text-[#007BB5] transition-colors">Enviar Propuesta</a>
+          <a href="#nuestra-voz" class="hover:text-[#007BB5] transition-colors">Nuestra Postura</a>
+        </nav>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-3">
+          <button
+            id="btn-compartir-pagina"
+            type="button"
+            onclick="compartirPagina()"
+            class="text-xs sm:text-sm font-bold px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-[#F7B500] hover:bg-amber-400 text-slate-950 border border-amber-500 transition-colors cursor-pointer"
+          >
+            Compartir
+          </button>
+          <button
+            id="btn-abrir-dueno"
+            type="button"
+            onclick="abrirModalDueno()"
+            class="text-xs sm:text-sm font-bold px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-amber-300 border border-slate-700 transition-colors cursor-pointer"
+          >
+            Acceso Dueño
+          </button>
+          <a href="#enviar" class="bg-[#009FE3] hover:bg-[#007BB5] text-[#eef8fe] text-xs sm:text-sm font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl shadow-sm transition-colors whitespace-nowrap">
+            Sumá tu idea
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Hero -->
+      <section id="inicio" class="relative overflow-hidden bg-gradient-to-br from-[#cdebfa]/90 via-[#dff2fc]/88 to-[#f7e9be]/75 border-b border-sky-300/80">
+        <div class="max-w-6xl mx-auto px-4 py-8 sm:py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+          <div class="lg:col-span-6 space-y-6">
+            <div class="inline-flex items-center gap-2 bg-[#F7B500] text-slate-950 border border-amber-500 text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-2xs">
+              <span class="w-2 h-2 rounded-full bg-[#0F2942]"></span>
+              Votá al Joni · Votá compromiso, transparencia y honestidad
+            </div>
+
+            <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F2942] leading-[1.08]">
+              Ellos nunca te escucharon.
+              <span class="block text-[#007BB5] mt-1">Nosotros sí.</span>
+            </h1>
+
+            <p id="nuestra-voz" class="text-base sm:text-lg text-[#163859] leading-relaxed tarjeta-cristal rounded-2xl p-4 sm:p-5 border border-sky-300/90 shadow-2xs">
+              <strong class="text-[#0F2942]">«Las ideas no pertenecen a quienes las piensan, sino a quienes las ejecutan.»</strong>
+              Porque una buena idea sin acción es solo una posibilidad. Lo que realmente marca la diferencia es tener el coraje, la disciplina y la determinación para convertirla en realidad.
+            </p>
+
+            <div class="flex flex-wrap gap-3 pt-1">
+              <a href="#enviar" class="bg-[#009FE3] hover:bg-[#007BB5] text-[#eef8fe] font-bold px-6 py-3.5 rounded-xl shadow-md shadow-sky-900/15 transition-all hover:-translate-y-0.5">
+                Mandar una propuesta
+              </a>
+              <a href="#propuestas" class="bg-[#F7B500] hover:bg-amber-400 text-slate-950 border border-amber-500 font-extrabold px-6 py-3.5 rounded-xl shadow-sm transition-all hover:-translate-y-0.5">
+                Ver ranking y votar
+              </a>
+            </div>
+
+            <!-- Métricas editables + contador en vivo -->
+            <div id="metricas-grid" class="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-sky-300/80"></div>
+          </div>
+
+          <!-- Emblema Institucional Grande -->
+          <div class="lg:col-span-6 flex justify-center">
+            <div class="w-full max-w-xl tarjeta-cristal rounded-3xl border-2 border-amber-400/90 borde-dorado-vivo p-5 sm:p-7 text-center">
+              <img
+                src="logo-partido-honesto.png"
+                alt="Logo oficial del Partido Honesto"
+                class="w-full max-h-72 sm:max-h-96 lg:max-h-[420px] object-contain mx-auto rounded-2xl"
+              />
+              <p class="mt-4 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#0F2942] bg-[#f7e5ab]/95 border border-amber-400 rounded-xl py-2.5 px-4">
+                Votá al Joni · Compromiso, transparencia y honestidad
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Formulario de Propuestas -->
+      <section id="enviar" class="max-w-6xl mx-auto px-3 sm:px-4 py-8 sm:py-14">
+        <div class="tarjeta-cristal rounded-2xl sm:rounded-3xl border-2 border-sky-300/90 borde-dorado-vivo p-4 sm:p-8 lg:p-10">
+          <div class="max-w-2xl mb-8">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#007BB5] bg-[#cbe7f8] px-3 py-1 rounded-full">Buzón Ciudadano</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2942] mt-2">
+              Enviá tu propuesta y sumala al ranking
+            </h2>
+            <p class="text-[#163859] mt-2 text-sm sm:text-base">
+              Cualquier persona puede enviar una idea con respeto. Al publicarse recibe un folio <strong class="text-[#0F2942]">PH-2026-...</strong> con <strong>0 votos</strong> y los vecinos pueden votarla para que suba en el ranking.
+            </p>
+          </div>
+
+          <form id="form-propuesta" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="autor" class="block text-sm font-bold text-[#0F2942] mb-1.5">Tu nombre o apellido (opcional)</label>
+              <input id="autor" type="text" placeholder="Ej: Vecino/a o dejá en blanco para anónimo" class="w-full rounded-xl border border-sky-300 bg-[#f4faff] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5] focus:ring-2 focus:ring-[#009FE3]/20" />
+            </div>
+
+            <div>
+              <label for="zona" class="block text-sm font-bold text-[#0F2942] mb-1.5">Barrio, localidad o zona</label>
+              <input id="zona" type="text" required placeholder="Ej: Centro, Godoy Cruz, Las Heras..." class="w-full rounded-xl border border-sky-300 bg-[#f4faff] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5] focus:ring-2 focus:ring-[#009FE3]/20" />
+            </div>
+
+            <div>
+              <label for="categoria" class="block text-sm font-bold text-[#0F2942] mb-1.5">Área temática</label>
+              <select id="categoria" class="w-full rounded-xl border border-sky-300 bg-[#f4faff] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5] focus:ring-2 focus:ring-[#009FE3]/20">
+                <option value="Seguridad">Seguridad</option>
+                <option value="Salud">Salud</option>
+                <option value="Educación">Educación</option>
+                <option value="Trabajo y Producción">Trabajo y Producción</option>
+                <option value="Infraestructura y Servicios">Infraestructura y Servicios</option>
+                <option value="Transparencia y Gestión">Transparencia y Gestión</option>
+                <option value="Otra">Otra</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="titulo" class="block text-sm font-bold text-[#0F2942] mb-1.5">Título de la propuesta</label>
+              <input id="titulo" type="text" required maxlength="100" placeholder="Resumen breve de lo que proponés" class="w-full rounded-xl border border-sky-300 bg-[#f4faff] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5] focus:ring-2 focus:ring-[#009FE3]/20" />
+            </div>
+
+            <div class="md:col-span-2">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="descripcion" class="block text-sm font-bold text-[#0F2942]">Detalle de la propuesta y por qué es necesaria</label>
+                <span id="contador-chars" class="text-xs font-semibold text-[#163859]">0 / 800</span>
+              </div>
+              <textarea id="descripcion" rows="4" required maxlength="800" placeholder="Explicá qué pasa hoy, qué solución proponés y cómo ayuda a los vecinos..." class="w-full rounded-xl border border-sky-300 bg-[#f4faff] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5] focus:ring-2 focus:ring-[#009FE3]/20"></textarea>
+            </div>
+
+            <div id="alerta-moderacion" class="md:col-span-2 hidden rounded-xl bg-red-100 border-2 border-red-500 text-red-900 px-4 py-3 text-xs sm:text-sm font-bold"></div>
+
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-4 pt-2">
+              <p class="text-xs text-[#163859]">
+                Canal oficial: <span id="correo-visible" class="font-bold text-[#0F2942]">partidohonesto5@gmail.com</span>
+              </p>
+              <button id="btn-enviar-propuesta" type="submit" class="bg-[#009FE3] hover:bg-[#007BB5] text-[#eef8fe] font-bold px-7 py-3 rounded-xl shadow-sm transition-colors cursor-pointer">
+                Enviar propuesta
+              </button>
+            </div>
+          </form>
+
+          <!-- Constancia al enviar -->
+          <div id="constancia-box" class="hidden mt-6 p-5 rounded-2xl bg-[#f7e9be] border-2 border-amber-400">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-[#0F2942]">Propuesta registrada en el ranking</span>
+              <span id="constancia-folio" class="font-mono text-sm font-bold bg-[#eaf6fd] px-3 py-1 rounded-lg border border-amber-400 text-[#0F2942]"></span>
+            </div>
+            <p id="constancia-texto" class="text-sm text-[#163859] mt-2"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ranking y Muro Público -->
+      <section id="propuestas" class="max-w-6xl mx-auto px-3 sm:px-4 pb-12 sm:pb-16">
+        <div class="tarjeta-cristal rounded-2xl sm:rounded-3xl border-2 border-sky-300/90 p-4 sm:p-8 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-950 bg-[#F7B500] px-3 py-1 rounded-full">Votación Ciudadana</span>
+                <span id="resumen-ranking" class="text-xs font-bold text-[#0F2942] bg-[#cbe7f8] px-3 py-1 rounded-full">0 propuestas · 0 votos</span>
+              </div>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2942] mt-2">Ranking de propuestas</h2>
+              <p class="text-sm text-[#163859] mt-1">Votá las propuestas que creas más necesarias para ordenarlas de la más apoyada a la menos apoyada.</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 w-full lg:w-auto">
+              <select id="orden-propuesta" class="w-full sm:w-auto min-w-0 rounded-xl border border-sky-300 bg-[#f4faff] px-3.5 py-2 text-sm font-semibold text-[#0F2942] focus:outline-none focus:border-[#007BB5]">
+                <option value="RANKING">Ranking (más votadas)</option>
+                <option value="RECIENTES">Más recientes</option>
+              </select>
+              <input id="buscar-propuesta" type="search" placeholder="Buscar por palabra, folio o zona..." class="w-full sm:w-auto min-w-0 rounded-xl border border-sky-300 bg-[#f4faff] text-[#0F2942] px-3.5 py-2 text-sm focus:outline-none focus:border-[#007BB5]" />
+              <select id="filtro-categoria" class="w-full sm:w-auto min-w-0 rounded-xl border border-sky-300 bg-[#f4faff] px-3.5 py-2 text-sm text-[#0F2942] focus:outline-none focus:border-[#007BB5]">
+                <option value="TODAS">Todas las áreas</option>
+                <option value="Seguridad">Seguridad</option>
+                <option value="Salud">Salud</option>
+                <option value="Educación">Educación</option>
+                <option value="Trabajo y Producción">Trabajo y Producción</option>
+                <option value="Infraestructura y Servicios">Infraestructura y Servicios</option>
+                <option value="Transparencia y Gestión">Transparencia y Gestión</option>
+                <option value="Otra">Otra</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="lista-propuestas" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-[#0F2942] text-slate-300 border-t-4 border-[#F7B500]">
+      <div class="max-w-6xl mx-auto px-4 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div>
+          <p class="font-marca text-[#eef8fe] text-base">PARTIDO HONESTO</p>
+          <p class="text-xs text-sky-200 mt-1">Ellos nunca te escucharon. Nosotros sí.</p>
+          <p class="text-xs text-slate-300 mt-2">
+            Correo oficial: <a id="correo-footer" href="mailto:partidohonesto5@gmail.com" class="underline hover:text-[#F7B500]">partidohonesto5@gmail.com</a>
+          </p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Detalle de Propuesta -->
+  <div id="modal-detalle" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) cerrarModalDetalle()">
+    <div class="bg-[#eaf6fd] w-full max-w-xl rounded-3xl shadow-2xl border-2 border-[#009FE3] p-6 sm:p-7 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-sky-200 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="detalle-folio" class="font-mono text-xs font-bold text-[#007BB5] bg-[#d4ecfa] px-2.5 py-0.5 rounded-lg"></span>
+            <span id="detalle-categoria" class="text-xs font-bold text-amber-950 bg-[#f7e5ab] px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <h3 id="detalle-titulo" class="font-display text-xl font-extrabold text-[#0F2942] mt-2"></h3>
+        </div>
+        <button type="button" onclick="cerrarModalDetalle()" class="text-[#163859] hover:text-[#0F2942] text-xl font-bold px-2 cursor-pointer">✕</button>
+      </div>
+      <p id="detalle-descripcion" class="text-sm text-[#163859] whitespace-pre-line leading-relaxed max-h-72 overflow-y-auto"></p>
+      <div class="pt-3 border-t border-sky-200 flex items-center justify-between gap-3">
+        <span id="detalle-meta" class="text-xs text-[#163859] font-semibold"></span>
+        <button id="detalle-btn-copiar" type="button" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#0F2942] text-amber-300 hover:bg-slate-800 cursor-pointer">
+          Copiar folio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal / Panel Modo Dueño -->
+  <div id="modal-dueno" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#e3f2fc] w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl border-2 border-amber-400 p-6 sm:p-8">
+      <div class="flex items-center justify-between border-b border-sky-300/70 pb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#007BB5]">Administración</span>
+          <h3 class="font-display text-xl font-extrabold text-[#0F2942]">Modo Dueño · Partido Honesto</h3>
+        </div>
+        <button id="btn-cerrar-dueno" type="button" onclick="cerrarModalDueno()" class="text-[#163859] hover:text-[#0F2942] text-xl font-bold px-2 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Login PIN -->
+      <div id="dueno-login" class="py-6 space-y-4">
+        <p class="text-sm text-[#163859]">Ingresá tu PIN de dueño para administrar métricas, correo, clave, filtro y propuestas.</p>
+        <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+          <input id="input-pin" type="password" placeholder="Ingresá tu PIN" class="w-full sm:flex-1 rounded-xl border border-sky-300 bg-[#f0f8fd] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5]" />
+          <button id="btn-validar-pin" type="button" class="bg-[#0F2942] hover:bg-slate-800 text-[#eef8fe] font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
+            Entrar
+          </button>
+        </div>
+        <p id="error-pin" class="text-xs font-semibold text-red-700 hidden">PIN incorrecto.</p>
+      </div>
+
+      <!-- Panel ya autenticado -->
+      <div id="dueno-panel" class="hidden pt-5 space-y-6">
+        <div class="space-y-3">
+          <h4 class="text-sm font-extrabold text-[#0F2942] uppercase tracking-wider">Números de portada</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[#163859] mb-1">Métrica 1 (valor)</label>
+              <input id="m1-val" type="text" class="w-full rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-2 text-sm" />
+              <input id="m1-lbl" type="text" class="w-full rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-1.5 text-xs mt-1.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#163859] mb-1">Métrica 2 (valor)</label>
+              <input id="m2-val" type="text" class="w-full rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-2 text-sm" />
+              <input id="m2-lbl" type="text" class="w-full rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-1.5 text-xs mt-1.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#163859] mb-1">Métrica 3 (valor)</label>
+              <input id="m3-val" type="text" class="w-full rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-2 text-sm" />
+              <input id="m3-lbl" type="text" class="w-full rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-1.5 text-xs mt-1.5" />
+            </div>
+          </div>
+          <button id="btn-guardar-metricas" type="button" class="bg-[#009FE3] hover:bg-[#007BB5] text-[#eef8fe] text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+            Guardar números
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-sky-300/70">
+          <div>
+            <label class="block text-xs font-bold text-[#0F2942] mb-1">Correo oficial</label>
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input id="input-correo-dueno" type="email" class="flex-1 rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-2 text-sm" />
+              <button id="btn-guardar-correo" type="button" class="bg-[#0F2942] text-[#eef8fe] text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Guardar</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#0F2942] mb-1">Cambiar PIN de dueño</label>
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input id="input-nuevo-pin" type="password" placeholder="Nuevo PIN" class="flex-1 rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-2 text-sm" />
+              <button id="btn-guardar-pin" type="button" class="bg-[#F7B500] hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Cambiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-sky-300/70 space-y-2">
+          <label for="input-palabras-extra" class="block text-xs font-extrabold text-[#0F2942] uppercase tracking-wider">
+            Palabras bloqueadas adicionales (separadas por coma)
+          </label>
+          <p class="text-xs text-[#163859]">Se suman al filtro base de insultos y discriminación.</p>
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <input id="input-palabras-extra" type="text" placeholder="Ej: palabra1, palabra2, expresion" class="flex-1 rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-2 text-sm" />
+            <button id="btn-guardar-palabras-extra" type="button" class="bg-[#009FE3] hover:bg-[#007BB5] text-[#eef8fe] text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
+              Guardar filtro
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-sky-300/70 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-extrabold text-[#0F2942] uppercase tracking-wider">Propuestas en el ranking</h4>
+            <div class="flex items-center gap-3">
+              <button id="btn-exportar-json" type="button" class="text-xs font-bold text-[#007BB5] hover:underline cursor-pointer">Exportar JSON</button>
+              <button id="btn-borrar-todo" type="button" class="text-xs font-bold text-red-700 hover:underline cursor-pointer">Borrar todas</button>
+            </div>
+          </div>
+          <div id="dueno-lista-propuestas" class="space-y-2 max-h-56 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://wbjgsplgdpltaghiysos.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_zq2tSsR4OiiiemnNg66niw_o2ka-VEK';
+    const PIN_INICIAL = '211221';
+    const TABLA_PROPUESTAS = 'propuestas';
+
+    const TERMINOS_BLOQUEADOS_BASE = [
+      'idiota', 'estupido', 'estupida', 'imbecil', 'imbeciles', 'tarado', 'tarada',
+      'pelotudo', 'pelotuda', 'pelotudos', 'pelotudas', 'boludo', 'boluda', 'boludos', 'boludas',
+      'pajero', 'pajera', 'forro', 'forra', 'forros', 'forras', 'chupa verga', 'chupaverga',
+      'chupa pija', 'chupapija', 'hijo de puta', 'hija de puta', 'hijos de puta', 'hijas de puta',
+      'hdmp', 'hdp', 'puto', 'puta', 'putos', 'putas', 'putita', 'putito',
+      'mierda', 'mierdas', 'basura', 'escoria', 'lacra', 'rata', 'ratas', 'mugriento', 'mugrienta',
+      'asqueroso', 'asquerosa', 'inutil', 'inutiles', 'mediocre', 'cagon', 'cagona', 'cobarde',
+      'malparido', 'malparida', 'culero', 'culera', 'pendejo', 'pendeja', 'pendejos', 'pendejas',
+      'cabron', 'cabrona', 'zorra', 'zorras', 'perra', 'perras', 'gil', 'giles', 'fantasma',
+      'salame', 'nabo', 'tonto', 'tonta', 'tontos', 'tontas', 'payaso', 'payasa', 'payasos',
+      'negro de mierda', 'negros de mierda', 'negra de mierda', 'negras de mierda',
+      'villero', 'villera', 'villeros', 'villeras', 'negro villero', 'cabeza de tacho',
+      'sudaca', 'sudacas', 'bolita', 'bolitas', 'paragua', 'paraguas', 'chileno de mierda',
+      'peruano de mierda', 'veneco', 'venecos', 'mono', 'monos', 'simio', 'simios',
+      'judio de mierda', 'judios de mierda', 'gitano de mierda', 'gitanos de mierda',
+      'maricon', 'maricones', 'marica', 'maricas', 'trolo', 'trolos', 'trola', 'trolas',
+      'puto de mierda', 'puta de mierda', 'tortillera', 'tortilleras', 'trava', 'travas',
+      'mogolico', 'mogolica', 'mogolicos', 'mogolicas', 'retrasado', 'retrasada', 'retrasados',
+      'subnormal', 'subnormales', 'enfermo mental', 'enferma mental', 'descapacitado',
+      'invalido', 'invalida', 'minusvalido', 'minusvalida', 'sidoso', 'sidosa'
+    ];
+
+    let supabaseClient = null;
+    try {
+      if (window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_KEY.length > 10) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {
+      console.warn('Supabase no inicializado:', e);
+    }
+
+    const STORAGE_KEY = 'partido_honesto_estado_v4';
+
+    const estadoInicial = {
+      pin: PIN_INICIAL,
+      correo: 'partidohonesto5@gmail.com',
+      palabrasExtra: [],
+      metricas: [
+        { valor: '100%', etiqueta: 'Escucha directa' },
+        { valor: '0', etiqueta: 'Promesas vacías' },
+        { valor: 'PH', etiqueta: 'Compromiso real' }
+      ],
+      propuestas: [],
+      votadas: []
+    };
+
+    function cargarEstadoLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(estadoInicial));
+        const parsed = JSON.parse(raw);
+        return {
+          pin: parsed.pin || PIN_INICIAL,
+          correo: parsed.correo || 'partidohonesto5@gmail.com',
+          palabrasExtra: Array.isArray(parsed.palabrasExtra) ? parsed.palabrasExtra : [],
+          metricas: Array.isArray(parsed.metricas) && parsed.metricas.length === 3 ? parsed.metricas : JSON.parse(JSON.stringify(estadoInicial.metricas)),
+          propuestas: Array.isArray(parsed.propuestas) ? parsed.propuestas : [],
+          votadas: Array.isArray(parsed.votadas) ? parsed.votadas : []
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(estadoInicial));
+      }
+    }
+
+    let estado = cargarEstadoLocal();
+    let duenoAutenticado = false;
+    let toastTimer = null;
+
+    function normalizarTexto(texto) {
+      return String(texto || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[@]/g, 'a')
+        .replace(/[$3]/g, 'e')
+        .replace(/[1!]/g, 'i')
+        .replace(/[0]/g, 'o')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/(.)\1{2,}/g, '$1$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function obtenerTerminosBloqueados() {
+      const extras = (estado.palabrasExtra || [])
+        .map((p) => normalizarTexto(p))
+        .filter(Boolean);
+      return [...new Set([...TERMINOS_BLOQUEADOS_BASE.map(normalizarTexto), ...extras])];
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function contieneLenguajeOfensivo(campos) {
+      const textoCombinado = normalizarTexto(campos.join(' . '));
+      if (!textoCombinado) return false;
+
+      const terminos = obtenerTerminosBloqueados();
+      return terminos.some((termino) => {
+        if (!termino) return false;
+        const patron = new RegExp(`(^|\\s)${escapeRegex(termino)}(?=\\s|$)`, 'i');
+        return patron.test(textoCombinado);
+      });
+    }
+
+    function mostrarAlertaModeracion(mensaje) {
+      const alerta = document.getElementById('alerta-moderacion');
+      if (!alerta) return;
+      alerta.textContent = mensaje;
+      alerta.classList.remove('hidden');
+      alerta.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function ocultarAlertaModeracion() {
+      const alerta = document.getElementById('alerta-moderacion');
+      if (!alerta) return;
+      alerta.textContent = '';
+      alerta.classList.add('hidden');
+    }
+
+    function guardarEstadoLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+      } catch (e) {}
+    }
+
+    function mostrarToast(mensaje) {
+      const el = document.getElementById('toast-notificacion');
+      if (!el) return;
+      el.textContent = mensaje;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
+    }
+
+    async function compartirPagina() {
+      const url = window.location.href;
+      const datos = {
+        title: 'Partido Honesto',
+        text: 'Ellos nunca te escucharon. Nosotros sí. Entrá, enviá tu propuesta y votá en el ranking:',
+        url
+      };
+
+      if (navigator.share && window.isSecureContext) {
+        try {
+          await navigator.share(datos);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(url);
+          mostrarToast('¡Link copiado! Ya podés pegarlo y compartirlo.');
+          return;
+        }
+      } catch (e) {}
+
+      const inputTemp = document.createElement('input');
+      inputTemp.value = url;
+      document.body.appendChild(inputTemp);
+      inputTemp.select();
+      document.execCommand('copy');
+      document.body.removeChild(inputTemp);
+      mostrarToast('¡Link copiado! Ya podés pegarlo y compartirlo.');
+    }
+
+    function escaparHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function setEstadoConexion(enVivo, texto) {
+      const dot = document.getElementById('estado-conexion-dot');
+      const txt = document.getElementById('estado-conexion-texto');
+      if (dot) {
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${enVivo ? 'bg-emerald-500' : 'bg-amber-500'}`;
+      }
+      if (txt) txt.textContent = texto;
+    }
+
+    function normalizarFila(row) {
+      return {
+        id: String(row.id),
+        folio: row.folio || 'PH-2026-000',
+        autor: row.autor || 'Anónimo',
+        zona: row.zona || 'Sin zona',
+        categoria: row.categoria || 'Otra',
+        titulo: row.titulo || '',
+        descripcion: row.descripcion || '',
+        votos: Number(row.votos) || 0,
+        fecha: row.fecha || row.created_at || new Date().toISOString()
+      };
+    }
+
+    async function cargarPropuestasDesdeNube() {
+      if (!supabaseClient) {
+        setEstadoConexion(false, 'Respaldo local · Participación Ciudadana');
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLA_PROPUESTAS)
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        estado.propuestas = (data || []).map(normalizarFila);
+        guardarEstadoLocal();
+        setEstadoConexion(true, 'En vivo · Participación Ciudadana');
+      } catch (err) {
+        console.warn('Usando respaldo local:', err.message || err);
+        setEstadoConexion(false, 'Respaldo local · Participación Ciudadana');
+      }
+    }
+
+    async function insertarPropuestaEnNube(propuesta) {
+      if (!supabaseClient) return propuesta;
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLA_PROPUESTAS)
+          .insert([{
+            folio: propuesta.folio,
+            autor: propuesta.autor,
+            zona: propuesta.zona,
+            categoria: propuesta.categoria,
+            titulo: propuesta.titulo,
+            descripcion: propuesta.descripcion,
+            votos: propuesta.votos,
+            fecha: propuesta.fecha
+          }])
+          .select()
+          .single();
+
+        if (error) throw error;
+        setEstadoConexion(true, 'En vivo · Participación Ciudadana');
+        return normalizarFila(data);
+      } catch (err) {
+        console.warn('Guardada en local:', err.message || err);
+        setEstadoConexion(false, 'Respaldo local · Participación Ciudadana');
+        return propuesta;
+      }
+    }
+
+    async function actualizarVotosEnNube(id, nuevosVotos) {
+      if (!supabaseClient) return;
+      try {
+        const { error } = await supabaseClient
+          .from(TABLA_PROPUESTAS)
+          .update({ votos: nuevosVotos })
+          .eq('id', id);
+        if (error) throw error;
+        setEstadoConexion(true, 'En vivo · Participación Ciudadana');
+      } catch (err) {
+        console.warn('Voto guardado en local:', err.message || err);
+      }
+    }
+
+    async function eliminarPropuestaEnNube(id) {
+      if (!supabaseClient) return;
+      try {
+        const { error } = await supabaseClient
+          .from(TABLA_PROPUESTAS)
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+      } catch (err) {
+        console.warn('Eliminada en local:', err.message || err);
+      }
+    }
+
+    async function eliminarTodasEnNube() {
+      if (!supabaseClient) return;
+      try {
+        const { error } = await supabaseClient
+          .from(TABLA_PROPUESTAS)
+          .delete()
+          .not('id', 'is', null);
+        if (error) throw error;
+      } catch (err) {
+        console.warn('Borradas en local:', err.message || err);
+      }
+    }
+
+    function renderMetricas() {
+      const grid = document.getElementById('metricas-grid');
+      if (!grid) return;
+      const totalVotos = estado.propuestas.reduce((acc, p) => acc + (Number(p.votos) || 0), 0);
+      const totalPropuestas = estado.propuestas.length;
+
+      grid.innerHTML = `
+        <div class="tarjeta-cristal rounded-2xl p-3 sm:p-4 border border-sky-300/90 text-center">
+          <div class="font-display text-xl sm:text-3xl font-extrabold text-[#007BB5]">${totalPropuestas}</div>
+          <div class="text-[10px] sm:text-xs font-bold text-[#163859] mt-0.5">Propuestas</div>
+        </div>
+        <div class="tarjeta-cristal rounded-2xl p-3 sm:p-4 border border-sky-300/90 text-center">
+          <div class="font-display text-xl sm:text-3xl font-extrabold text-[#0F2942]">${totalVotos}</div>
+          <div class="text-[10px] sm:text-xs font-bold text-[#163859] mt-0.5">Votos vecinos</div>
+        </div>
+        <div class="tarjeta-cristal rounded-2xl p-3 sm:p-4 border border-amber-400/90 bg-[#f7e9be]/80 text-center">
+          <div class="font-display text-lg sm:text-2xl font-extrabold text-[#0F2942] truncate">${escaparHtml(estado.metricas[0]?.valor || '100%')}</div>
+          <div class="text-[10px] sm:text-xs font-bold text-[#163859] mt-0.5 truncate">${escaparHtml(estado.metricas[0]?.etiqueta || 'Escucha directa')}</div>
+        </div>
+      `;
+    }
+
+    function renderCorreo() {
+      const v = document.getElementById('correo-visible');
+      const f = document.getElementById('correo-footer');
+      if (v) v.textContent = estado.correo;
+      if (f) {
+        f.textContent = estado.correo;
+        f.href = `mailto:${estado.correo}`;
+      }
+    }
+
+    function obtenerPropuestasOrdenadas() {
+      const orden = document.getElementById('orden-propuesta')?.value || 'RANKING';
+      const busqueda = normalizarTexto(document.getElementById('buscar-propuesta')?.value || '');
+      const categoria = document.getElementById('filtro-categoria')?.value || 'TODAS';
+
+      const filtradas = estado.propuestas.filter((p) => {
+        if (categoria !== 'TODAS' && p.categoria !== categoria) return false;
+        if (!busqueda) return true;
+        const cuerpo = normalizarTexto(`${p.folio} ${p.titulo} ${p.descripcion} ${p.zona} ${p.autor} ${p.categoria}`);
+        return cuerpo.includes(busqueda);
+      });
+
+      return filtradas.sort((a, b) => {
+        if (orden === 'RECIENTES') {
+          return new Date(b.fecha) - new Date(a.fecha);
+        }
+        if ((b.votos || 0) !== (a.votos || 0)) {
+          return (b.votos || 0) - (a.votos || 0);
+        }
+        return new Date(b.fecha) - new Date(a.fecha);
+      });
+    }
+
+    function renderPropuestas() {
+      const cont = document.getElementById('lista-propuestas');
+      const resumen = document.getElementById('resumen-ranking');
+      if (!cont) return;
+
+      const totalVotos = estado.propuestas.reduce((acc, p) => acc + (Number(p.votos) || 0), 0);
+      if (resumen) {
+        resumen.textContent = `${estado.propuestas.length} ${estado.propuestas.length === 1 ? 'propuesta' : 'propuestas'} · ${totalVotos} ${totalVotos === 1 ? 'voto' : 'votos'}`;
+      }
+
+      const lista = obtenerPropuestasOrdenadas();
+      if (!lista.length) {
+        cont.innerHTML = `
+          <div class="md:col-span-2 rounded-2xl border border-dashed border-sky-400 bg-[#f4faff]/80 p-8 text-center">
+            <p class="font-bold text-[#0F2942]">Todavía no hay propuestas para mostrar con este filtro.</p>
+            <p class="text-xs sm:text-sm text-[#163859] mt-1">¡Enviá la primera desde el formulario de arriba para iniciar el ranking!</p>
+          </div>
+        `;
+        renderMetricas();
+        return;
+      }
+
+      cont.innerHTML = lista.map((p, idx) => {
+        const yaVoto = estado.votadas.includes(String(p.id));
+        const puesto = idx + 1;
+        return `
+          <article class="rounded-2xl bg-[#f4faff] border border-sky-300/90 p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-2xs min-w-0">
+            <div class="space-y-2.5 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${puesto === 1 ? 'bg-[#F7B500] text-slate-950' : 'bg-[#0F2942] text-amber-300'}">#${puesto}</span>
+                  <span class="font-mono text-xs font-bold text-[#007BB5] bg-[#d4ecfa] px-2.5 py-0.5 rounded-lg">${escaparHtml(p.folio)}</span>
+                </div>
+                <span class="text-xs font-bold text-amber-950 bg-[#f7e5ab] px-2.5 py-0.5 rounded-full">${escaparHtml(p.categoria)}</span>
+              </div>
+
+              <h3 class="font-display text-lg font-extrabold text-[#0F2942] break-words">${escaparHtml(p.titulo)}</h3>
+              <p class="text-sm text-[#163859] line-clamp-3 break-words">${escaparHtml(p.descripcion)}</p>
+            </div>
+
+            <div class="pt-3 border-t border-sky-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-[#163859] font-semibold truncate">
+                <span>${escaparHtml(p.autor)}</span> · <span>${escaparHtml(p.zona)}</span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="abrirModalDetalle('${escaparHtml(String(p.id))}')"
+                  class="text-xs font-bold px-3 py-2 rounded-xl bg-[#d8eefb] hover:bg-sky-200 text-[#0F2942] cursor-pointer"
+                >
+                  Leer más
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleVoto('${escaparHtml(String(p.id))}')"
+                  class="text-xs font-extrabold px-3.5 py-2 rounded-xl transition-colors cursor-pointer ${yaVoto ? 'bg-[#F7B500] text-slate-950 border border-amber-500' : 'bg-[#009FE3] hover:bg-[#007BB5] text-[#eef8fe]'}"
+                >
+                  ${yaVoto ? '✓ Votado' : 'Votar'} (${Number(p.votos) || 0})
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      renderMetricas();
+      if (duenoAutenticado) renderPanelDuenoPropuestas();
+    }
+
+    async function toggleVoto(id) {
+      const prop = estado.propuestas.find((item) => String(item.id) === String(id));
+      if (!prop) return;
+
+      const idxVoto = estado.votadas.indexOf(String(id));
+      let nuevosVotos = Number(prop.votos) || 0;
+
+      if (idxVoto >= 0) {
+        estado.votadas.splice(idxVoto, 1);
+        nuevosVotos = Math.max(0, nuevosVotos - 1);
+        mostrarToast('Quitaste tu voto.');
+      } else {
+        estado.votadas.push(String(id));
+        nuevosVotos += 1;
+        mostrarToast('¡Gracias por tu voto!');
+      }
+
+      prop.votos = nuevosVotos;
+      guardarEstadoLocal();
+      renderPropuestas();
+      await actualizarVotosEnNube(prop.id, nuevosVotos);
+    }
+
+    function abrirModalDetalle(id) {
+      const prop = estado.propuestas.find((item) => String(item.id) === String(id));
+      if (!prop) return;
+
+      document.getElementById('detalle-folio').textContent = prop.folio;
+      document.getElementById('detalle-categoria').textContent = prop.categoria;
+      document.getElementById('detalle-titulo').textContent = prop.titulo;
+      document.getElementById('detalle-descripcion').textContent = prop.descripcion;
+      document.getElementById('detalle-meta').textContent = `${prop.autor} · ${prop.zona} · ${Number(prop.votos) || 0} votos`;
+
+      const btnCopiar = document.getElementById('detalle-btn-copiar');
+      btnCopiar.onclick = () => {
+        navigator.clipboard?.writeText(prop.folio).catch(() => {});
+        mostrarToast(`Folio ${prop.folio} copiado.`);
+      };
+
+      document.getElementById('modal-detalle').classList.remove('hidden');
+    }
+
+    function cerrarModalDetalle() {
+      document.getElementById('modal-detalle').classList.add('hidden');
+    }
+
+    function abrirModalDueno() {
+      document.getElementById('modal-dueno').classList.remove('hidden');
+      if (duenoAutenticado) {
+        cargarCamposPanelDueno();
+      } else {
+        document.getElementById('dueno-login').classList.remove('hidden');
+        document.getElementById('dueno-panel').classList.add('hidden');
+        document.getElementById('error-pin').classList.add('hidden');
+        document.getElementById('input-pin').value = '';
+        document.getElementById('input-pin').focus();
+      }
+    }
+
+    function cerrarModalDueno() {
+      document.getElementById('modal-dueno').classList.add('hidden');
+    }
+
+    function cargarCamposPanelDueno() {
+      document.getElementById('dueno-login').classList.add('hidden');
+      document.getElementById('dueno-panel').classList.remove('hidden');
+
+      document.getElementById('m1-val').value = estado.metricas[0]?.valor || '';
+      document.getElementById('m1-lbl').value = estado.metricas[0]?.etiqueta || '';
+      document.getElementById('m2-val').value = estado.metricas[1]?.valor || '';
+      document.getElementById('m2-lbl').value = estado.metricas[1]?.etiqueta || '';
+      document.getElementById('m3-val').value = estado.metricas[2]?.valor || '';
+      document.getElementById('m3-lbl').value = estado.metricas[2]?.etiqueta || '';
+
+      document.getElementById('input-correo-dueno').value = estado.correo;
+      document.getElementById('input-palabras-extra').value = (estado.palabrasExtra || []).join(', ');
+      renderPanelDuenoPropuestas();
+    }
+
+    function renderPanelDuenoPropuestas() {
+      const cont = document.getElementById('dueno-lista-propuestas');
+      if (!cont) return;
+      if (!estado.propuestas.length) {
+        cont.innerHTML = '<p class="text-xs text-[#163859]">No hay propuestas cargadas.</p>';
+        return;
+      }
+      cont.innerHTML = estado.propuestas.map((p) => `
+        <div class="flex items-center justify-between gap-2 bg-[#f4faff] border border-sky-200 rounded-xl px-3 py-2 text-xs">
+          <div class="min-w-0">
+            <span class="font-mono font-bold text-[#007BB5]">${escaparHtml(p.folio)}</span>
+            <span class="font-bold text-[#0F2942] ml-1.5">${escaparHtml(p.titulo)}</span>
+            <span class="text-[#163859] ml-1">(${Number(p.votos) || 0} votos)</span>
+          </div>
+          <button type="button" onclick="borrarPropuestaDueno('${escaparHtml(String(p.id))}')" class="text-red-700 font-bold hover:underline shrink-0 cursor-pointer">
+            Borrar
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function borrarPropuestaDueno(id) {
+      estado.propuestas = estado.propuestas.filter((p) => String(p.id) !== String(id));
+      guardarEstadoLocal();
+      renderPropuestas();
+      await eliminarPropuestaEnNube(id);
+      mostrarToast('Propuesta eliminada.');
+    }
+
+    function generarFolio() {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `PH-2026-${rand}`;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      renderCorreo();
+      renderPropuestas();
+
+      const textarea = document.getElementById('descripcion');
+      const contador = document.getElementById('contador-chars');
+      if (textarea && contador) {
+        textarea.addEventListener('input', () => {
+          contador.textContent = `${textarea.value.length} / 800`;
+          ocultarAlertaModeracion();
+        });
+      }
+
+      ['autor', 'zona', 'titulo'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', ocultarAlertaModeracion);
+      });
+
+      document.getElementById('orden-propuesta')?.addEventListener('change', renderPropuestas);
+      document.getElementById('buscar-propuesta')?.addEventListener('input', renderPropuestas);
+      document.getElementById('filtro-categoria')?.addEventListener('change', renderPropuestas);
+
+      document.getElementById('form-propuesta')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        ocultarAlertaModeracion();
+
+        const autorRaw = document.getElementById('autor').value.trim();
+        const zona = document.getElementById('zona').value.trim();
+        const categoria = document.getElementById('categoria').value;
+        const titulo = document.getElementById('titulo').value.trim();
+        const descripcion = document.getElementById('descripcion').value.trim();
+
+        if (!zona || !titulo || !descripcion) {
+          mostrarAlertaModeracion('Completá la zona, el título y el detalle de tu propuesta.');
+          return;
+        }
+
+        if (contieneLenguajeOfensivo([autorRaw, zona, titulo, descripcion])) {
+          mostrarAlertaModeracion('Tu propuesta contiene términos ofensivos o discriminatorios. Por favor, redactala con respeto para publicarla.');
+          return;
+        }
+
+        const btn = document.getElementById('btn-enviar-propuesta');
+        if (btn) btn.disabled = true;
+
+        const nueva = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          folio: generarFolio(),
+          autor: autorRaw || 'Anónimo',
+          zona,
+          categoria,
+          titulo,
+          descripcion,
+          votos: 0,
+          fecha: new Date().toISOString()
+        };
+
+        const guardada = await insertarPropuestaEnNube(nueva);
+        estado.propuestas.unshift(guardada);
+        guardarEstadoLocal();
+        renderPropuestas();
+
+        e.target.reset();
+        if (contador) contador.textContent = '0 / 800';
+        if (btn) btn.disabled = false;
+
+        const constBox = document.getElementById('constancia-box');
+        document.getElementById('constancia-folio').textContent = guardada.folio;
+        document.getElementById('constancia-texto').textContent = `Tu propuesta "${guardada.titulo}" ya figura en el ranking con 0 votos.`;
+        constBox.classList.remove('hidden');
+        constBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        mostrarToast('¡Propuesta publicada en el ranking!');
+      });
+
+      document.getElementById('btn-validar-pin')?.addEventListener('click', () => {
+        const pinIngresado = document.getElementById('input-pin').value.trim();
+        if (pinIngresado === estado.pin) {
+          duenoAutenticado = true;
+          document.getElementById('error-pin').classList.add('hidden');
+          cargarCamposPanelDueno();
+        } else {
+          document.getElementById('error-pin').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btn-guardar-metricas')?.addEventListener('click', () => {
+        estado.metricas = [
+          { valor: document.getElementById('m1-val').value.trim() || '100%', etiqueta: document.getElementById('m1-lbl').value.trim() || 'Escucha directa' },
+          { valor: document.getElementById('m2-val').value.trim() || '0', etiqueta: document.getElementById('m2-lbl').value.trim() || 'Promesas vacías' },
+          { valor: document.getElementById('m3-val').value.trim() || 'PH', etiqueta: document.getElementById('m3-lbl').value.trim() || 'Compromiso real' }
+        ];
+        guardarEstadoLocal();
+        renderMetricas();
+        mostrarToast('Métricas actualizadas.');
+      });
+
+      document.getElementById('btn-guardar-correo')?.addEventListener('click', () => {
+        const nuevoCorreo = document.getElementById('input-correo-dueno').value.trim();
+        if (!nuevoCorreo) return;
+        estado.correo = nuevoCorreo;
+        guardarEstadoLocal();
+        renderCorreo();
+        mostrarToast('Correo oficial actualizado.');
+      });
+
+      document.getElementById('btn-guardar-pin')?.addEventListener('click', () => {
+        const nuevoPin = document.getElementById('input-nuevo-pin').value.trim();
+        if (nuevoPin.length < 4) {
+          mostrarToast('El PIN debe tener al menos 4 caracteres.');
+          return;
+        }
+        estado.pin = nuevoPin;
+        document.getElementById('input-nuevo-pin').value = '';
+        guardarEstadoLocal();
+        mostrarToast('PIN actualizado.');
+      });
+
+      document.getElementById('btn-guardar-palabras-extra')?.addEventListener('click', () => {
+        const raw = document.getElementById('input-palabras-extra').value || '';
+        estado.palabrasExtra = raw.split(',').map((s) => s.trim()).filter(Boolean);
+        guardarEstadoLocal();
+        mostrarToast('Filtro de palabras guardado.');
+      });
+
+      document.getElementById('btn-exportar-json')?.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(estado.propuestas, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'propuestas-partido-honesto.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('btn-borrar-todo')?.addEventListener('click', async () => {
+        if (!confirm('¿Seguro que querés borrar todas las propuestas?')) return;
+        estado.propuestas = [];
+        guardarEstadoLocal();
+        renderPropuestas();
+        await eliminarTodasEnNube();
+        mostrarToast('Todas las propuestas fueron eliminadas.');
+      });
+
+      await cargarPropuestasDesdeNube();
+      renderPropuestas();
+    });
+  </script>
+</body>
+</html>
