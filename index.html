@@ -370,16 +370,19 @@
         <button id="btn-cerrar-dueno" type="button" onclick="cerrarModalDueno()" class="text-[#163859] hover:text-[#0F2942] text-xl font-bold px-2 cursor-pointer">✕</button>
       </div>
 
-      <!-- Login PIN -->
+      <!-- Login dueño (correo + contraseña) -->
       <div id="dueno-login" class="py-6 space-y-4">
-        <p class="text-sm text-[#163859]">Ingresá tu PIN de dueño para administrar métricas, correo, clave, filtro y propuestas.</p>
-        <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-          <input id="input-pin" type="password" placeholder="Ingresá tu PIN" class="w-full sm:flex-1 rounded-xl border border-sky-300 bg-[#f0f8fd] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5]" />
-          <button id="btn-validar-pin" type="button" class="bg-[#0F2942] hover:bg-slate-800 text-[#eef8fe] font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
-            Entrar
-          </button>
+        <p class="text-sm text-[#163859]">Ingresá con tu correo y contraseña de dueño para administrar métricas, correo, filtro y propuestas.</p>
+        <div class="flex flex-col gap-2.5">
+          <input id="input-email-dueno" type="email" autocomplete="username" placeholder="Correo de dueño" class="w-full rounded-xl border border-sky-300 bg-[#f0f8fd] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5]" />
+          <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+            <input id="input-pin" type="password" autocomplete="current-password" placeholder="Contraseña" class="w-full sm:flex-1 rounded-xl border border-sky-300 bg-[#f0f8fd] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5]" />
+            <button id="btn-validar-pin" type="button" class="bg-[#0F2942] hover:bg-slate-800 text-[#eef8fe] font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
+              Entrar
+            </button>
+          </div>
         </div>
-        <p id="error-pin" class="text-xs font-semibold text-red-700 hidden">PIN incorrecto.</p>
+        <p id="error-pin" class="text-xs font-semibold text-red-700 hidden">Correo o contraseña incorrectos.</p>
       </div>
 
       <!-- Panel ya autenticado -->
@@ -417,11 +420,8 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#0F2942] mb-1">Cambiar PIN de dueño</label>
-            <div class="flex flex-wrap sm:flex-nowrap gap-2">
-              <input id="input-nuevo-pin" type="password" placeholder="Nuevo PIN" class="flex-1 rounded-lg border border-sky-300 bg-[#f0f8fd] px-3 py-2 text-sm" />
-              <button id="btn-guardar-pin" type="button" class="bg-[#F7B500] hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Cambiar</button>
-            </div>
+            <label class="block text-xs font-bold text-[#0F2942] mb-1">Sesión de dueño</label>
+            <button id="btn-cerrar-sesion" type="button" class="bg-[#F7B500] hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Cerrar sesión</button>
           </div>
         </div>
 
@@ -455,7 +455,7 @@
   <script>
     const SUPABASE_URL = 'https://bsfkvbtrrvrlzzqvgsqf.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_N4JWUyQP3fg6dmXS0qDOWg_UmeBA91f';
-    const PIN_INICIAL = '211221';
+    const PIN_INICIAL = '';
     const TABLA_PROPUESTAS = 'propuestas';
 
     const TERMINOS_BLOQUEADOS_BASE = [
@@ -580,7 +580,7 @@
       alerta.classList.add('hidden');
     }
 
-    // Las propuestas ya NO se guardan en el navegador (solo viven en Supabase)
+    // Las propuestas NO se guardan en el navegador (solo viven en Supabase)
     function guardarEstadoLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...estado, propuestas: [] }));
@@ -684,7 +684,7 @@
       }
     }
 
-    // Si falla, lanza error (ya no guarda "en local" en silencio)
+    // Si falla, lanza error (no guarda "en local" en silencio)
     async function insertarPropuestaEnNube(propuesta) {
       if (!supabaseClient) throw new Error('Supabase no está inicializado');
       const { data, error } = await supabaseClient
@@ -712,30 +712,26 @@
       if (error) console.warn('Error al votar:', error.message);
     }
 
+    // Borrar: solo funciona con la sesión de dueño iniciada
     async function eliminarPropuestaEnNube(id) {
-      if (!supabaseClient) return;
-      try {
-        const { error } = await supabaseClient
-          .from(TABLA_PROPUESTAS)
-          .delete()
-          .eq('id', id);
-        if (error) throw error;
-      } catch (err) {
-        console.warn('No se pudo eliminar en la nube:', err.message || err);
-      }
+      if (!supabaseClient) return false;
+      const { data, error } = await supabaseClient
+        .from(TABLA_PROPUESTAS)
+        .delete()
+        .eq('id', id)
+        .select();
+      if (error) { console.warn('No se pudo eliminar:', error.message); return false; }
+      return Array.isArray(data) && data.length > 0;
     }
 
     async function eliminarTodasEnNube() {
-      if (!supabaseClient) return;
-      try {
-        const { error } = await supabaseClient
-          .from(TABLA_PROPUESTAS)
-          .delete()
-          .not('id', 'is', null);
-        if (error) throw error;
-      } catch (err) {
-        console.warn('No se pudieron borrar en la nube:', err.message || err);
-      }
+      if (!supabaseClient) return false;
+      const { error } = await supabaseClient
+        .from(TABLA_PROPUESTAS)
+        .delete()
+        .not('id', 'is', null);
+      if (error) { console.warn('No se pudieron borrar:', error.message); return false; }
+      return true;
     }
 
     function renderMetricas() {
@@ -919,7 +915,7 @@
         document.getElementById('dueno-panel').classList.add('hidden');
         document.getElementById('error-pin').classList.add('hidden');
         document.getElementById('input-pin').value = '';
-        document.getElementById('input-pin').focus();
+        document.getElementById('input-email-dueno').focus();
       }
     }
 
@@ -965,10 +961,13 @@
     }
 
     async function borrarPropuestaDueno(id) {
+      const ok = await eliminarPropuestaEnNube(id);
+      if (!ok) {
+        mostrarToast('No se pudo borrar. Iniciá sesión de nuevo como dueño.');
+        return;
+      }
       estado.propuestas = estado.propuestas.filter((p) => String(p.id) !== String(id));
-      guardarEstadoLocal();
       renderPropuestas();
-      await eliminarPropuestaEnNube(id);
       mostrarToast('Propuesta eliminada.');
     }
 
@@ -1062,15 +1061,28 @@
         mostrarToast('¡Propuesta publicada en el ranking!');
       });
 
-      document.getElementById('btn-validar-pin')?.addEventListener('click', () => {
-        const pinIngresado = document.getElementById('input-pin').value.trim();
-        if (pinIngresado === estado.pin) {
-          duenoAutenticado = true;
-          document.getElementById('error-pin').classList.add('hidden');
-          cargarCamposPanelDueno();
+      // Login de dueño con Supabase Auth (correo + contraseña)
+      document.getElementById('btn-validar-pin')?.addEventListener('click', async () => {
+        const email = document.getElementById('input-email-dueno').value.trim();
+        const password = document.getElementById('input-pin').value;
+        const errorEl = document.getElementById('error-pin');
+        if (!supabaseClient || !email || !password) { errorEl.classList.remove('hidden'); return; }
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          errorEl.classList.remove('hidden');
         } else {
-          document.getElementById('error-pin').classList.remove('hidden');
+          duenoAutenticado = true;
+          errorEl.classList.add('hidden');
+          document.getElementById('input-pin').value = '';
+          cargarCamposPanelDueno();
         }
+      });
+
+      document.getElementById('btn-cerrar-sesion')?.addEventListener('click', async () => {
+        await supabaseClient?.auth.signOut();
+        duenoAutenticado = false;
+        cerrarModalDueno();
+        mostrarToast('Sesión de dueño cerrada.');
       });
 
       document.getElementById('btn-guardar-metricas')?.addEventListener('click', () => {
@@ -1093,18 +1105,6 @@
         mostrarToast('Correo oficial actualizado.');
       });
 
-      document.getElementById('btn-guardar-pin')?.addEventListener('click', () => {
-        const nuevoPin = document.getElementById('input-nuevo-pin').value.trim();
-        if (nuevoPin.length < 4) {
-          mostrarToast('El PIN debe tener al menos 4 caracteres.');
-          return;
-        }
-        estado.pin = nuevoPin;
-        document.getElementById('input-nuevo-pin').value = '';
-        guardarEstadoLocal();
-        mostrarToast('PIN actualizado.');
-      });
-
       document.getElementById('btn-guardar-palabras-extra')?.addEventListener('click', () => {
         const raw = document.getElementById('input-palabras-extra').value || '';
         estado.palabrasExtra = raw.split(',').map((s) => s.trim()).filter(Boolean);
@@ -1124,12 +1124,18 @@
 
       document.getElementById('btn-borrar-todo')?.addEventListener('click', async () => {
         if (!confirm('¿Seguro que querés borrar todas las propuestas?')) return;
+        const ok = await eliminarTodasEnNube();
+        if (!ok) { mostrarToast('No se pudo borrar. Iniciá sesión de nuevo como dueño.'); return; }
         estado.propuestas = [];
-        guardarEstadoLocal();
         renderPropuestas();
-        await eliminarTodasEnNube();
         mostrarToast('Todas las propuestas fueron eliminadas.');
       });
+
+      // Recuperar la sesión de dueño si ya estaba iniciada
+      try {
+        const { data: sesion } = await supabaseClient.auth.getSession();
+        if (sesion && sesion.session) duenoAutenticado = true;
+      } catch (e) {}
 
       await cargarPropuestasDesdeNube();
       renderPropuestas();
