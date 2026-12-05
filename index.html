@@ -453,8 +453,8 @@
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://eekekjfonvjvywomgzuv.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_7EtDTCGOpCSXeFxvxmcdmw_0G5d4nJw';
+    const SUPABASE_URL = 'https://bsfkvbtrrvrlzzqvgsqf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_N4JWUyQP3fg6dmXS0qDOWg_UmeBA91f';
     const PIN_INICIAL = '211221';
     const TABLA_PROPUESTAS = 'propuestas';
 
@@ -515,7 +515,7 @@
           correo: parsed.correo || 'partidohonesto5@gmail.com',
           palabrasExtra: Array.isArray(parsed.palabrasExtra) ? parsed.palabrasExtra : [],
           metricas: Array.isArray(parsed.metricas) && parsed.metricas.length === 3 ? parsed.metricas : JSON.parse(JSON.stringify(estadoInicial.metricas)),
-          propuestas: Array.isArray(parsed.propuestas) ? parsed.propuestas : [],
+          propuestas: [],
           votadas: Array.isArray(parsed.votadas) ? parsed.votadas : []
         };
       } catch (e) {
@@ -580,9 +580,10 @@
       alerta.classList.add('hidden');
     }
 
+    // Las propuestas ya NO se guardan en el navegador (solo viven en Supabase)
     function guardarEstadoLocal() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...estado, propuestas: [] }));
       } catch (e) {}
     }
 
@@ -665,7 +666,7 @@
 
     async function cargarPropuestasDesdeNube() {
       if (!supabaseClient) {
-        setEstadoConexion(false, 'Respaldo local · Participación Ciudadana');
+        setEstadoConexion(false, 'Sin conexión · Participación Ciudadana');
         return;
       }
       try {
@@ -676,54 +677,39 @@
 
         if (error) throw error;
         estado.propuestas = (data || []).map(normalizarFila);
-        guardarEstadoLocal();
         setEstadoConexion(true, 'En vivo · Participación Ciudadana');
       } catch (err) {
-        console.warn('Usando respaldo local:', err.message || err);
-        setEstadoConexion(false, 'Respaldo local · Participación Ciudadana');
+        console.warn('Error al cargar propuestas:', err.message || err);
+        setEstadoConexion(false, 'Sin conexión · Participación Ciudadana');
       }
     }
 
+    // Si falla, lanza error (ya no guarda "en local" en silencio)
     async function insertarPropuestaEnNube(propuesta) {
-      if (!supabaseClient) return propuesta;
-      try {
-        const { data, error } = await supabaseClient
-          .from(TABLA_PROPUESTAS)
-          .insert([{
-            folio: propuesta.folio,
-            autor: propuesta.autor,
-            zona: propuesta.zona,
-            categoria: propuesta.categoria,
-            titulo: propuesta.titulo,
-            descripcion: propuesta.descripcion,
-            votos: propuesta.votos,
-            fecha: propuesta.fecha
-          }])
-          .select()
-          .single();
-
-        if (error) throw error;
-        setEstadoConexion(true, 'En vivo · Participación Ciudadana');
-        return normalizarFila(data);
-      } catch (err) {
-        console.warn('Guardada en local:', err.message || err);
-        setEstadoConexion(false, 'Respaldo local · Participación Ciudadana');
-        return propuesta;
-      }
+      if (!supabaseClient) throw new Error('Supabase no está inicializado');
+      const { data, error } = await supabaseClient
+        .from(TABLA_PROPUESTAS)
+        .insert([{
+          folio: propuesta.folio,
+          autor: propuesta.autor,
+          zona: propuesta.zona,
+          categoria: propuesta.categoria,
+          titulo: propuesta.titulo,
+          descripcion: propuesta.descripcion,
+          votos: 0
+        }])
+        .select()
+        .single();
+      if (error) throw error;
+      setEstadoConexion(true, 'En vivo · Participación Ciudadana');
+      return normalizarFila(data);
     }
 
-    async function actualizarVotosEnNube(id, nuevosVotos) {
+    // Los votos pasan por la función "votar" de Supabase
+    async function actualizarVotosEnNube(id, delta) {
       if (!supabaseClient) return;
-      try {
-        const { error } = await supabaseClient
-          .from(TABLA_PROPUESTAS)
-          .update({ votos: nuevosVotos })
-          .eq('id', id);
-        if (error) throw error;
-        setEstadoConexion(true, 'En vivo · Participación Ciudadana');
-      } catch (err) {
-        console.warn('Voto guardado en local:', err.message || err);
-      }
+      const { error } = await supabaseClient.rpc('votar', { p_id: Number(id), p_delta: delta });
+      if (error) console.warn('Error al votar:', error.message);
     }
 
     async function eliminarPropuestaEnNube(id) {
@@ -735,7 +721,7 @@
           .eq('id', id);
         if (error) throw error;
       } catch (err) {
-        console.warn('Eliminada en local:', err.message || err);
+        console.warn('No se pudo eliminar en la nube:', err.message || err);
       }
     }
 
@@ -748,7 +734,7 @@
           .not('id', 'is', null);
         if (error) throw error;
       } catch (err) {
-        console.warn('Borradas en local:', err.message || err);
+        console.warn('No se pudieron borrar en la nube:', err.message || err);
       }
     }
 
@@ -897,7 +883,8 @@
       prop.votos = nuevosVotos;
       guardarEstadoLocal();
       renderPropuestas();
-      await actualizarVotosEnNube(prop.id, nuevosVotos);
+      // Se manda +1 o -1 a la función de Supabase
+      await actualizarVotosEnNube(prop.id, idxVoto >= 0 ? -1 : 1);
     }
 
     function abrirModalDetalle(id) {
@@ -1047,7 +1034,18 @@
           fecha: new Date().toISOString()
         };
 
-        const guardada = await insertarPropuestaEnNube(nueva);
+        // Si falla el envío, se avisa y NO se guarda en local
+        let guardada;
+        try {
+          guardada = await insertarPropuestaEnNube(nueva);
+        } catch (err) {
+          console.error('Error al guardar:', err);
+          setEstadoConexion(false, 'Sin conexión · Participación Ciudadana');
+          mostrarAlertaModeracion('No se pudo enviar la propuesta. Intentá de nuevo en unos minutos.');
+          if (btn) btn.disabled = false;
+          return;
+        }
+
         estado.propuestas.unshift(guardada);
         guardarEstadoLocal();
         renderPropuestas();
@@ -1135,6 +1133,12 @@
 
       await cargarPropuestasDesdeNube();
       renderPropuestas();
+
+      // Se actualiza sola cada 15 segundos para ver lo de los demás
+      setInterval(async () => {
+        await cargarPropuestasDesdeNube();
+        renderPropuestas();
+      }, 15000);
     });
   </script>
 </body>
