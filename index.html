@@ -192,11 +192,9 @@
               </a>
             </div>
 
-            <!-- Métricas editables + contador en vivo -->
             <div id="metricas-grid" class="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-sky-300/80"></div>
           </div>
 
-          <!-- Emblema Institucional Grande -->
           <div class="lg:col-span-6 flex justify-center">
             <div class="w-full max-w-xl tarjeta-cristal rounded-3xl border-2 border-amber-400/90 borde-dorado-vivo p-5 sm:p-7 text-center">
               <img
@@ -274,7 +272,6 @@
             </div>
           </form>
 
-          <!-- Constancia al enviar -->
           <div id="constancia-box" class="hidden mt-6 p-5 rounded-2xl bg-[#f7e9be] border-2 border-amber-400">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold uppercase tracking-wider text-[#0F2942]">Propuesta registrada en el ranking</span>
@@ -370,9 +367,8 @@
         <button id="btn-cerrar-dueno" type="button" onclick="cerrarModalDueno()" class="text-[#163859] hover:text-[#0F2942] text-xl font-bold px-2 cursor-pointer">✕</button>
       </div>
 
-      <!-- Login dueño (correo + contraseña) -->
       <div id="dueno-login" class="py-6 space-y-4">
-        <p class="text-sm text-[#163859]">Ingresá con tu correo y contraseña de dueño para administrar métricas, correo, filtro y propuestas.</p>
+        <p class="text-sm text-[#163859]">Ingresá con tu correo y contraseña de dueño (creados en Supabase Auth) para administrar métricas, correo, filtro y propuestas.</p>
         <div class="flex flex-col gap-2.5">
           <input id="input-email-dueno" type="email" autocomplete="username" placeholder="Correo de dueño" class="w-full rounded-xl border border-sky-300 bg-[#f0f8fd] text-[#0F2942] px-4 py-2.5 text-sm focus:outline-none focus:border-[#007BB5]" />
           <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
@@ -385,7 +381,6 @@
         <p id="error-pin" class="text-xs font-semibold text-red-700 hidden">Correo o contraseña incorrectos.</p>
       </div>
 
-      <!-- Panel ya autenticado -->
       <div id="dueno-panel" class="hidden pt-5 space-y-6">
         <div class="space-y-3">
           <h4 class="text-sm font-extrabold text-[#0F2942] uppercase tracking-wider">Números de portada</h4>
@@ -455,7 +450,6 @@
   <script>
     const SUPABASE_URL = 'https://bsfkvbtrrvrlzzqvgsqf.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_N4JWUyQP3fg6dmXS0qDOWg_UmeBA91f';
-    const PIN_INICIAL = '';
     const TABLA_PROPUESTAS = 'propuestas';
 
     const TERMINOS_BLOQUEADOS_BASE = [
@@ -493,7 +487,6 @@
     const STORAGE_KEY = 'partido_honesto_estado_v4';
 
     const estadoInicial = {
-      pin: PIN_INICIAL,
       correo: 'partidohonesto5@gmail.com',
       palabrasExtra: [],
       metricas: [
@@ -511,7 +504,6 @@
         if (!raw) return JSON.parse(JSON.stringify(estadoInicial));
         const parsed = JSON.parse(raw);
         return {
-          pin: parsed.pin || PIN_INICIAL,
           correo: parsed.correo || 'partidohonesto5@gmail.com',
           palabrasExtra: Array.isArray(parsed.palabrasExtra) ? parsed.palabrasExtra : [],
           metricas: Array.isArray(parsed.metricas) && parsed.metricas.length === 3 ? parsed.metricas : JSON.parse(JSON.stringify(estadoInicial.metricas)),
@@ -580,7 +572,6 @@
       alerta.classList.add('hidden');
     }
 
-    // Las propuestas NO se guardan en el navegador (solo viven en Supabase)
     function guardarEstadoLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...estado, propuestas: [] }));
@@ -595,7 +586,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         el.classList.add('hidden');
-      }, 3200);
+      }, 3400);
     }
 
     async function compartirPagina() {
@@ -652,7 +643,7 @@
 
     function normalizarFila(row) {
       return {
-        id: String(row.id),
+        id: row.id,
         folio: row.folio || 'PH-2026-000',
         autor: row.autor || 'Anónimo',
         zona: row.zona || 'Sin zona',
@@ -673,18 +664,17 @@
         const { data, error } = await supabaseClient
           .from(TABLA_PROPUESTAS)
           .select('*')
-          .order('created_at', { ascending: false });
+          .order('id', { ascending: false });
 
         if (error) throw error;
         estado.propuestas = (data || []).map(normalizarFila);
         setEstadoConexion(true, 'En vivo · Participación Ciudadana');
       } catch (err) {
-        console.warn('Error al cargar propuestas:', err.message || err);
+        console.error('Error al cargar propuestas:', err);
         setEstadoConexion(false, 'Sin conexión · Participación Ciudadana');
       }
     }
 
-    // Si falla, lanza error (no guarda "en local" en silencio)
     async function insertarPropuestaEnNube(propuesta) {
       if (!supabaseClient) throw new Error('Supabase no está inicializado');
       const { data, error } = await supabaseClient
@@ -705,33 +695,71 @@
       return normalizarFila(data);
     }
 
-    // Los votos pasan por la función "votar" de Supabase
     async function actualizarVotosEnNube(id, delta) {
       if (!supabaseClient) return;
-      const { error } = await supabaseClient.rpc('votar', { p_id: Number(id), p_delta: delta });
-      if (error) console.warn('Error al votar:', error.message);
+      const numericId = Number(id);
+      const paramId = Number.isNaN(numericId) ? id : numericId;
+      const { error } = await supabaseClient.rpc('votar', { p_id: paramId, p_delta: delta });
+      if (error) {
+        console.warn('Error al votar en Supabase:', error.message);
+      }
     }
 
-    // Borrar: solo funciona con la sesión de dueño iniciada
-    async function eliminarPropuestaEnNube(id) {
+    async function verificarSesionActiva() {
       if (!supabaseClient) return false;
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error || !data?.session) {
+        duenoAutenticado = false;
+        return false;
+      }
+      duenoAutenticado = true;
+      return true;
+    }
+
+    async function eliminarPropuestaEnNube(id) {
+      if (!supabaseClient) return { ok: false, motivo: 'Cliente no inicializado' };
+      const tieneSesion = await verificarSesionActiva();
+      if (!tieneSesion) {
+        return { ok: false, motivo: 'Sesión vencida. Iniciá sesión de nuevo como dueño.' };
+      }
+
       const { data, error } = await supabaseClient
         .from(TABLA_PROPUESTAS)
         .delete()
         .eq('id', id)
         .select();
-      if (error) { console.warn('No se pudo eliminar:', error.message); return false; }
-      return Array.isArray(data) && data.length > 0;
+
+      if (error) {
+        console.error('Error al borrar propuesta:', error);
+        return { ok: false, motivo: error.message || 'Error de permisos en base de datos.' };
+      }
+      if (!Array.isArray(data) || data.length === 0) {
+        return { ok: false, motivo: 'Supabase bloqueó el borrado (revisá política DELETE en RLS).' };
+      }
+      return { ok: true };
     }
 
     async function eliminarTodasEnNube() {
-      if (!supabaseClient) return false;
-      const { error } = await supabaseClient
+      if (!supabaseClient) return { ok: false, motivo: 'Cliente no inicializado' };
+      const tieneSesion = await verificarSesionActiva();
+      if (!tieneSesion) {
+        return { ok: false, motivo: 'Sesión vencida. Iniciá sesión de nuevo como dueño.' };
+      }
+
+      const { data, error } = await supabaseClient
         .from(TABLA_PROPUESTAS)
         .delete()
-        .not('id', 'is', null);
-      if (error) { console.warn('No se pudieron borrar:', error.message); return false; }
-      return true;
+        .not('id', 'is', null)
+        .select();
+
+      if (error) {
+        console.error('Error al borrar todas:', error);
+        return { ok: false, motivo: error.message || 'Error de permisos en base de datos.' };
+      }
+      if (!Array.isArray(data)) {
+        return { ok: false, motivo: 'No se pudo confirmar el borrado.' };
+      }
+      return { ok: true };
     }
 
     function renderMetricas() {
@@ -879,7 +907,6 @@
       prop.votos = nuevosVotos;
       guardarEstadoLocal();
       renderPropuestas();
-      // Se manda +1 o -1 a la función de Supabase
       await actualizarVotosEnNube(prop.id, idxVoto >= 0 ? -1 : 1);
     }
 
@@ -906,8 +933,9 @@
       document.getElementById('modal-detalle').classList.add('hidden');
     }
 
-    function abrirModalDueno() {
+    async function abrirModalDueno() {
       document.getElementById('modal-dueno').classList.remove('hidden');
+      await verificarSesionActiva();
       if (duenoAutenticado) {
         cargarCamposPanelDueno();
       } else {
@@ -961,9 +989,9 @@
     }
 
     async function borrarPropuestaDueno(id) {
-      const ok = await eliminarPropuestaEnNube(id);
-      if (!ok) {
-        mostrarToast('No se pudo borrar. Iniciá sesión de nuevo como dueño.');
+      const res = await eliminarPropuestaEnNube(id);
+      if (!res.ok) {
+        mostrarToast(res.motivo || 'No se pudo borrar.');
         return;
       }
       estado.propuestas = estado.propuestas.filter((p) => String(p.id) !== String(id));
@@ -1022,25 +1050,22 @@
         if (btn) btn.disabled = true;
 
         const nueva = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           folio: generarFolio(),
           autor: autorRaw || 'Anónimo',
           zona,
           categoria,
           titulo,
           descripcion,
-          votos: 0,
-          fecha: new Date().toISOString()
+          votos: 0
         };
 
-        // Si falla el envío, se avisa y NO se guarda en local
         let guardada;
         try {
           guardada = await insertarPropuestaEnNube(nueva);
         } catch (err) {
           console.error('Error al guardar:', err);
           setEstadoConexion(false, 'Sin conexión · Participación Ciudadana');
-          mostrarAlertaModeracion('No se pudo enviar la propuesta. Intentá de nuevo en unos minutos.');
+          mostrarAlertaModeracion(`No se pudo enviar la propuesta: ${err.message || 'error de conexión'}.`);
           if (btn) btn.disabled = false;
           return;
         }
@@ -1061,20 +1086,25 @@
         mostrarToast('¡Propuesta publicada en el ranking!');
       });
 
-      // Login de dueño con Supabase Auth (correo + contraseña)
       document.getElementById('btn-validar-pin')?.addEventListener('click', async () => {
         const email = document.getElementById('input-email-dueno').value.trim();
         const password = document.getElementById('input-pin').value;
         const errorEl = document.getElementById('error-pin');
-        if (!supabaseClient || !email || !password) { errorEl.classList.remove('hidden'); return; }
+        if (!supabaseClient || !email || !password) {
+          errorEl.textContent = 'Completá correo y contraseña.';
+          errorEl.classList.remove('hidden');
+          return;
+        }
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) {
+          errorEl.textContent = `Error de acceso: ${error.message}`;
           errorEl.classList.remove('hidden');
         } else {
           duenoAutenticado = true;
           errorEl.classList.add('hidden');
           document.getElementById('input-pin').value = '';
           cargarCamposPanelDueno();
+          mostrarToast('Sesión de dueño iniciada.');
         }
       });
 
@@ -1124,26 +1154,24 @@
 
       document.getElementById('btn-borrar-todo')?.addEventListener('click', async () => {
         if (!confirm('¿Seguro que querés borrar todas las propuestas?')) return;
-        const ok = await eliminarTodasEnNube();
-        if (!ok) { mostrarToast('No se pudo borrar. Iniciá sesión de nuevo como dueño.'); return; }
+        const res = await eliminarTodasEnNube();
+        if (!res.ok) {
+          mostrarToast(res.motivo || 'No se pudo borrar.');
+          return;
+        }
         estado.propuestas = [];
         renderPropuestas();
         mostrarToast('Todas las propuestas fueron eliminadas.');
       });
 
-      // Recuperar la sesión de dueño si ya estaba iniciada
-      try {
-        const { data: sesion } = await supabaseClient.auth.getSession();
-        if (sesion && sesion.session) duenoAutenticado = true;
-      } catch (e) {}
-
+      await verificarSesionActiva();
       await cargarPropuestasDesdeNube();
       renderPropuestas();
 
-      // Se actualiza sola cada 15 segundos para ver lo de los demás
       setInterval(async () => {
+        const buscando = document.activeElement === document.getElementById('buscar-propuesta');
         await cargarPropuestasDesdeNube();
-        renderPropuestas();
+        if (!buscando) renderPropuestas();
       }, 15000);
     });
   </script>
